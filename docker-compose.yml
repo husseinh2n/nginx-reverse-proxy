@@ -1,5 +1,4 @@
 # Use a recent stable version of Docker Compose file format
-version: '3.8'
 
 # Define the services (containers) that make up your application
 services:
@@ -21,6 +20,6 @@ services:
     # Instruct Docker Compose to build the image from the 'backend' directory
     build: ./backend
     # Expose port 5000 internally within the Docker network.
-    # This port is accessible by other services but not directly from the host machine.
+    # This port is accessible by other services, not directly from the host.
     expose:
       - "5000"
