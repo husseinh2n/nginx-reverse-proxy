@@ -1,0 +1,81 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python for linting tools
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+          cache: 'pip' # Cache pip dependencies for faster installation
+
+      - name: Install linting tools
+        run: |
+          pip install yamllint
+          # shellcheck is often pre-installed on ubuntu-latest runners,
+          # but we ensure it's present.
+          sudo apt-get update && sudo apt-get install -y shellcheck
+
+      - name: Lint Docker Compose files
+        run: yamllint docker-compose.yml
+
+      - name: Lint Nginx configuration
+        # This step assumes your main Nginx configuration file is located at ./nginx/nginx.conf.
+        # It runs a temporary Nginx container, mounts your configuration, and tests its syntax.
+        # Adjust the volume mount path if your Nginx configuration is structured differently.
+        run: |
+          if [ -f nginx/nginx.conf ]; then
+            echo "Found nginx/nginx.conf, linting..."
+            docker run --rm -v "$(pwd)/nginx/nginx.conf:/etc/nginx/nginx.conf:ro" nginx:latest nginx -t
+          else
+            echo "No nginx/nginx.conf found at the expected path (./nginx/nginx.conf), skipping Nginx config linting."
+            echo "If your Nginx config is elsewhere, please adjust the workflow file."
+          fi
+
+      - name: Lint shell scripts (if test.sh exists)
+        # This step checks for a 'test.sh' script and lints it with shellcheck.
+        # If your tests are in a different script or language, adjust this step accordingly.
+        run: |
+          if [ -f test.sh ]; then
+            echo "Found test.sh, linting with shellcheck..."
+            shellcheck test.sh
+          else
+            echo "No test.sh found, skipping shellcheck."
+          fi
+
+      - name: Build Docker Compose services
+        run: docker-compose build
+
+      - name: Start Docker Compose services
+        run: docker-compose up -d
+
+      - name: Wait for services to be healthy
+        # This is a basic wait. For more complex applications, consider
+        # using a dedicated health-check script or tool like `wait-for-it.sh`.
+        run: |
+          echo "Waiting for services to start..."
+          sleep 15 # Give services time to initialize
+
+      - name: Run project tests
+        # This step assumes your project's tests are executed by a script named 'test.sh'.
+        # This script should interact with the running Nginx reverse proxy (e.g., using curl)
+        # and assert expected behaviors and responses.
+        run: ./test.sh
+
+      - name: Stop Docker Compose services
+        # Ensure services are stopped and cleaned up, even if tests fail.
+        if: always()
+        run: docker-compose down
