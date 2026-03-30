@@ -1,0 +1,26 @@
+# Use a recent stable version of Docker Compose file format
+version: '3.8'
+
+# Define the services (containers) that make up your application
+services:
+  # This service represents our Nginx reverse proxy
+  nginx-proxy:
+    # Instruct Docker Compose to build the image from the 'nginx' directory
+    build: ./nginx
+    # Map port 80 on the host machine to port 80 inside the nginx-proxy container
+    # This means you can access Nginx from your browser at http://localhost
+    ports:
+      - "80:80"
+    # Ensure the backend-app service starts before nginx-proxy
+    # Nginx needs the backend to be available to proxy requests to it
+    depends_on:
+      - backend-app
+
+  # This service represents our simple backend application
+  backend-app:
+    # Instruct Docker Compose to build the image from the 'backend' directory
+    build: ./backend
+    # Expose port 5000 internally within the Docker network
+    # This port is accessible by other services (like nginx-proxy) but not directly from the host machine
+    expose:
+      - "5000"
