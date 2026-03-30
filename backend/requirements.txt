@@ -1,0 +1,4 @@
+# List of Python packages required by the backend application
+# Flask is the web framework used for our simple backend
+# Using a specific version ensures consistent builds
+Flask==2.3.3
