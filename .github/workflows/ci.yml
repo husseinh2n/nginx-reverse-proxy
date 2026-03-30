@@ -16,7 +16,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Set up Python for linting tools
+      - name: Set up Python for linting tools and tests
         uses: actions/setup-python@v5
         with:
           python-version: '3.x'
@@ -45,22 +45,14 @@ jobs:
             echo "If your Nginx config is elsewhere, please adjust the workflow file."
           fi
 
-      - name: Lint shell scripts (if test.sh exists)
-        # This step checks for a 'test.sh' script and lints it with shellcheck.
-        # If your tests are in a different script or language, adjust this step accordingly.
-        run: |
-          if [ -f test.sh ]; then
-            echo "Found test.sh, linting with shellcheck..."
-            shellcheck test.sh
-          else
-            echo "No test.sh found, skipping shellcheck."
-          fi
+      # The 'test.sh' script was not found in the project, so this step is removed.
+      # If other shell scripts need linting, a new step should be added.
 
       - name: Build Docker Compose services
-        run: docker-compose build
+        run: docker compose build # Changed 'docker-compose' to 'docker compose' (V2 syntax)
 
       - name: Start Docker Compose services
-        run: docker-compose up -d
+        run: docker compose up -d # Changed 'docker-compose' to 'docker compose' (V2 syntax)
 
       - name: Wait for services to be healthy
         # This is a basic wait. For more complex applications, consider
@@ -69,13 +61,14 @@ jobs:
           echo "Waiting for services to start..."
           sleep 15 # Give services time to initialize
 
+      - name: Install test dependencies
+        run: pip install -r tests/requirements.txt # Install pytest and requests for tests
+
       - name: Run project tests
-        # This step assumes your project's tests are executed by a script named 'test.sh'.
-        # This script should interact with the running Nginx reverse proxy (e.g., using curl)
-        # and assert expected behaviors and responses.
-        run: ./test.sh
+        # This step executes the pytest test suite.
+        run: pytest tests/ # Changed from './test.sh' to 'pytest tests/'
 
       - name: Stop Docker Compose services
         # Ensure services are stopped and cleaned up, even if tests fail.
         if: always()
-        run: docker-compose down
+        run: docker compose down # Changed 'docker-compose' to 'docker compose' (V2 syntax)

@@ -7,7 +7,7 @@ services:
   nginx-proxy:
     # Instruct Docker Compose to build the image from the 'nginx' directory
     build: ./nginx
-    # Map port 80 on the host machine to port 80 inside the nginx-proxy container
+    # Map port 80 on the host to port 80 inside the nginx-proxy container.
     # This means you can access Nginx from your browser at http://localhost
     ports:
       - "80:80"
@@ -20,7 +20,7 @@ services:
   backend-app:
     # Instruct Docker Compose to build the image from the 'backend' directory
     build: ./backend
-    # Expose port 5000 internally within the Docker network
-    # This port is accessible by other services (like nginx-proxy) but not directly from the host machine
+    # Expose port 5000 internally within the Docker network.
+    # This port is accessible by other services but not directly from the host machine.
     expose:
       - "5000"
